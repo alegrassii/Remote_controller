@@ -1,16 +1,26 @@
-# prova_telefono
+# remote controller
 
-A new Flutter project.
+## Descrizione
+App mobile Flutter che permette di controllare il cursore del computer tramite smartphone.  
+L'obiettivo è trasformare il telefono in un dispositivo di input remoto.
+---
 
-## Getting Started
+## Caratteristiche attuali
+- Controllo del cursore del computer via app mobile
+- Interfaccia semplice e intuitiva per smartphone
+- Connessione con server Python locale per inviare i comandi
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## Funzionalità previste
+- Tastiera virtuale remota
+- Shortcut e combinazioni di tasti
+- Eventuali controlli multimediali
+- Altre estensioni da definire
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+---
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+**Branch principali:**
+- `dev` → sviluppo completo, contiene frontend + backend
+- `frontend` (da creare) → contiene solo il frontend Flutter
+- `backend` (da creare) → contiene solo il server Python
