@@ -1,51 +1,35 @@
 import 'package:flutter/material.dart';
 import '../network/remote_client.dart';
+import '../network/input_client.dart';
 
-/// Controller stile MVVM: la UI osserva questo stato.
 class RemoteController extends ChangeNotifier {
   final RemoteClient client;
+  final InputClient input = InputClient();
 
   String status = "Idle";
+  String? _ip;
 
   RemoteController(this.client) {
     client.events.listen((e) {
-      switch (e.type) {
-        case RemoteEventType.connected:
-          status = "Connected";
-          break;
-        case RemoteEventType.disconnected:
-          status = "Disconnected";
-          break;
-        case RemoteEventType.paired:
-          status = "Paired";
-          break;
-        case RemoteEventType.error:
-          status = "Error: ${e.data}";
-          break;
-        default:
-          break;
-      }
+      status = e.type.name;
       notifyListeners();
     });
   }
 
   Future<void> connect(String ip) async {
-    status = "Connecting...";
+    _ip = ip;
+    status = "Connecting";
     notifyListeners();
     await client.connect(ip);
+    await input.connect(ip);
   }
 
-  Future<bool> pair(String pin) async {
-    status = "Pairing...";
+  Future<void> pair(String pin) async {
+    status = "Pairing";
     notifyListeners();
-    final ok = await client.pair(pin, "my_redmi");
-    if (!ok) {
-      status = "Pair failed";
-      notifyListeners();
-    }
-    return ok;
+    await client.pair(pin, "flutter_device");
   }
 
-  void move(int dx, int dy) => client.move(dx, dy);
-  void click() => client.click();
+  void move(int dx, int dy) => input.move(dx, dy);
+  void click() => input.click();
 }

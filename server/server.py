@@ -1,9 +1,3 @@
-"""
-Server TCP asincrono con TLS (self-signed), pairing PIN -> token persistente,
-controllo mouse/keyboard via pyautogui, rate limiting per client e logging.
-Line-delimited JSON protocol.
-"""
-
 import asyncio
 import json
 import logging
@@ -13,14 +7,13 @@ import uuid
 import secrets
 import time
 from typing import Optional
-import pyautogui
 
 # --- Configurazione ---
 HOST = "127.0.0.1"   # 0.0.0.0 per ascoltare tutte le interfacce; usare 127.0.0.1 per solo locale
 PORT = 5000
 
-CERTFILE = "server_cert.pem"
-KEYFILE = "server_key.pem"
+CERTFILE = "certs/server_cert.pem"
+KEYFILE = "certs/server_key.pem"
 
 DBFILE = "devices.db"
 PIN_TTL_SECONDS = 300        # PIN valido per 5 minuti
@@ -127,36 +120,11 @@ class RateLimiter:
 rate_limiter = RateLimiter()
 
 
-# --- Command handler ---
-async def handle_command(data: dict):
-    """
-    data: dict contenente il comando
-    """
-    cmd = data.get("cmd")
-    if cmd == "move":
-        dx = int(data.get("dx", 0))
-        dy = int(data.get("dy", 0))
-        pyautogui.moveRel(dx, dy)
-    elif cmd == "click":
-        btn = data.get("button", "left")
-        pyautogui.click(button=btn)
-    elif cmd == "keypress":
-        key = data.get("key")
-        if key:
-            pyautogui.press(key)
-    elif cmd == "scroll":
-        amount = int(data.get("amount", 0))
-        pyautogui.scroll(amount)
-    else:
-        logging.warning(f"Comando sconosciuto: {cmd}")
-
 
 # --- Client handler ---
 async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
     peer = writer.get_extra_info("peername")
     logging.info(f"Connessione da {peer}")
-
-    token_authenticated = None  # token string se autenticato
     try:
         while True:
             raw = await reader.readline()
@@ -208,14 +176,6 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
                 await send_json(writer, {"status": "error", "reason": "rate_limited"})
                 continue
 
-            # esegui comando (tutto ciò che non sia pairing)
-            try:
-                await handle_command(data)
-                # opzionale: rispondi con ack
-                await send_json(writer, {"status": "ok"})
-            except Exception as e:
-                logging.exception("Errore eseguendo comando")
-                await send_json(writer, {"status": "error", "reason": "execution_failed", "detail": str(e)})
 
     except Exception as e:
         logging.exception("Errore client")

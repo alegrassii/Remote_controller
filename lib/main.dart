@@ -24,7 +24,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(home: RemotePage());
+    return const MaterialApp(home: RemotePage());
   }
 }
 
@@ -32,7 +32,7 @@ class RemotePage extends StatelessWidget {
   final ipCtrl = TextEditingController(text: "192.168.1.100");
   final pinCtrl = TextEditingController();
 
-  RemotePage({super.key});
+  const RemotePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +47,6 @@ class RemotePage extends StatelessWidget {
             Text("Status: ${ctrl.status}"),
             const SizedBox(height: 10),
 
-            // IP
             Row(
               children: [
                 Expanded(
@@ -65,7 +64,6 @@ class RemotePage extends StatelessWidget {
 
             const SizedBox(height: 10),
 
-            // PIN
             Row(
               children: [
                 Expanded(
@@ -83,11 +81,10 @@ class RemotePage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // TOUCHPAD
             Expanded(
               child: Touchpad(
-                onMove: (dx, dy) => ctrl.move(dx, dy),
-                onClick: () => ctrl.click(),
+                onMove: ctrl.move,
+                onClick: ctrl.click,
               ),
             ),
           ],
@@ -97,21 +94,13 @@ class RemotePage extends StatelessWidget {
   }
 }
 
-//
-// ────────────────────────────────────────────────────────────────
-//   TOUCHPAD PROFESSIONALE (FLUIDO, SENZA SCATTI)
-// ────────────────────────────────────────────────────────────────
-//
+/* ---------- TOUCHPAD FIXATO ---------- */
 
 class Touchpad extends StatefulWidget {
   final Function(int dx, int dy) onMove;
   final VoidCallback onClick;
 
-  const Touchpad({
-    super.key,
-    required this.onMove,
-    required this.onClick,
-  });
+  const Touchpad({super.key, required this.onMove, required this.onClick});
 
   @override
   State<Touchpad> createState() => _TouchpadState();
@@ -120,15 +109,14 @@ class Touchpad extends StatefulWidget {
 class _TouchpadState extends State<Touchpad> {
   double _accumDx = 0;
   double _accumDy = 0;
+  double _totalMove = 0;
 
-  Timer? _sendTimer;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-
-    // Invio da 60 Hz → molto fluido
-    _sendTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
+    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) {
       if (_accumDx != 0 || _accumDy != 0) {
         widget.onMove(_accumDx.round(), _accumDy.round());
         _accumDx = 0;
@@ -139,18 +127,22 @@ class _TouchpadState extends State<Touchpad> {
 
   @override
   void dispose() {
-    _sendTimer?.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Listener(
-      onPointerMove: (evt) {
-        _accumDx += evt.delta.dx;
-        _accumDy += evt.delta.dy;
+      onPointerMove: (e) {
+        _accumDx += e.delta.dx;
+        _accumDy += e.delta.dy;
+        _totalMove += e.delta.distance;
       },
-      onPointerUp: (_) => widget.onClick(),
+      onPointerUp: (_) {
+        if (_totalMove < 5) widget.onClick(); // TAP vero
+        _totalMove = 0;
+      },
       child: Container(
         color: Colors.grey[300],
         child: const Center(child: Text("Touchpad Area")),
